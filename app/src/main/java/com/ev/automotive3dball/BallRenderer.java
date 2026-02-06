@@ -10,84 +10,60 @@ import javax.microedition.khronos.opengles.GL10;
 
 public class BallRenderer implements GLSurfaceView.Renderer {
 
-    private final Context context;
+    private BackgroundQuad background;
     private Sphere sphere;
 
-    // Matrices
-    private final float[] projectionMatrix = new float[16];
-    private final float[] viewMatrix = new float[16];
-    private final float[] modelMatrix = new float[16];
-    private final float[] mvpMatrix = new float[16];
+    private final float[] proj = new float[16];
+    private final float[] view = new float[16];
+    private final float[] model = new float[16];
+    private final float[] mvp = new float[16];
 
-    // Animation values
-    private float angle = 0f;   // rotation
-    private float time  = 0f;   // shape deformation
+    private float angle = 0f;
+    private float time  = 0f;
 
-    public BallRenderer(Context context) {
-        this.context = context;
+    private final Context ctx;
+
+    public BallRenderer(Context ctx) {
+        this.ctx = ctx;
     }
 
     @Override
-    public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-
-        // Background color (black)
+    public void onSurfaceCreated(GL10 gl, EGLConfig cfg) {
         GLES30.glClearColor(0f, 0f, 0f, 1f);
-
-        // Enable depth (important for 3D)
         GLES30.glEnable(GLES30.GL_DEPTH_TEST);
 
-        // Create sphere
-        sphere = new Sphere(context);
+        background = new BackgroundQuad(ctx);
+        sphere = new Sphere(ctx);
 
-        // Camera position
-        Matrix.setLookAtM(
-                viewMatrix, 0,
-                0f, 0f, 3f,   // camera position
-                0f, 0f, 0f,   // look at center
-                0f, 1f, 0f    // up direction
-        );
+        Matrix.setLookAtM(view, 0,
+                0f, 0f, 4f,
+                0f, 0f, 0f,
+                0f, 1f, 0f);
     }
 
     @Override
-    public void onSurfaceChanged(GL10 gl, int width, int height) {
-
-        // Viewport
-        GLES30.glViewport(0, 0, width, height);
-
-        float ratio = (float) width / height;
-
-        // Perspective projection
-        Matrix.perspectiveM(
-                projectionMatrix,
-                0,
-                45f,     // field of view
-                ratio,
-                1f,      // near
-                10f      // far
-        );
+    public void onSurfaceChanged(GL10 gl, int w, int h) {
+        GLES30.glViewport(0, 0, w, h);
+        Matrix.perspectiveM(proj, 0, 45f, (float) w / h, 1f, 10f);
     }
 
     @Override
     public void onDrawFrame(GL10 gl) {
-
-        // Clear screen
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
 
-        // Update animation values
-        angle += 0.6f;   // rotation speed
-        time  += 0.05f;  // shape animation speed
+        // 1️⃣ Draw background
+        background.draw();
 
-        // Reset model matrix
-        Matrix.setIdentityM(modelMatrix, 0);
+        // 2️⃣ Draw ball
+        angle += 0.6f;
+        time += 0.05f;
 
-        // Rotate object
-        Matrix.rotateM(modelMatrix, 0, angle, 0f, 1f, 0f);
+        Matrix.setIdentityM(model, 0);
+        Matrix.rotateM(model, 0, angle, 0f, 1f, 0f);
 
-        // Combine matrices: MVP = Projection * View * Model
-        Matrix.multiplyMM(mvpMatrix, 0, viewMatrix, 0, modelMatrix, 0);
-        Matrix.multiplyMM(mvpMatrix, 0, projectionMatrix, 0, mvpMatrix, 0);
+        Matrix.multiplyMM(mvp, 0, view, 0, model, 0);
+        Matrix.multiplyMM(mvp, 0, proj, 0, mvp, 0);
 
-        // Draw sphere (with time for shape change)
-        sphere.draw(mvpMatrix, time);
+        sphere.draw(mvp, time);
     }
 }

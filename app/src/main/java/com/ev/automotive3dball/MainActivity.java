@@ -6,29 +6,41 @@ import android.os.Bundle;
 
 public class MainActivity extends Activity {
 
-    private GLSurfaceView glSurfaceView;
+    private GLSurfaceView glView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        glSurfaceView = new GLSurfaceView(this);
-        glSurfaceView.setEGLContextClientVersion(3);
-        glSurfaceView.setRenderer(new BallRenderer(this));
-        glSurfaceView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+        // Create GLSurfaceView directly (NO XML)
+        glView = new GLSurfaceView(this);
 
-        setContentView(glSurfaceView);
+        // Use OpenGL ES 3.0
+        glView.setEGLContextClientVersion(3);
+
+        // Set renderer (draws background + ball inside OpenGL)
+        glView.setRenderer(new BallRenderer(this));
+
+        // Continuous rendering for animation
+        glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+
+        // IMPORTANT: Do NOT use activity_main.xml
+        setContentView(glView);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        glSurfaceView.onPause();
+        if (glView != null) {
+            glView.onPause();
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        glSurfaceView.onResume();
+        if (glView != null) {
+            glView.onResume();
+        }
     }
 }
